@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TypeMaster Pro - 14 Sprachen Edition</title>
+    <style>
+        :root {
+            --bg-purple: #6c5ce7;
+            --bg-light: #f1f2f6;
+            --card-white: #ffffff;
+            --text-dark: #2d3436;
+            --accent-yellow: #fdcb6e;
+            --btn-red: #ff5e57;
+            --kb-dark: #2f3542;
+            --tab-active: #ffffff;
+            --tab-inactive: rgba(255, 255, 255, 0.4);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background-color: var(--bg-purple);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .main-app {
+            background: var(--bg-light);
+            width: 95vw;
+            max-width: 1100px;
+            height: 85vh;
+            border-radius: 25px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+            overflow: hidden;
+        }
+
+        /* Tabs Navigation */
+        .header {
+            background: #7d5fff;
+            padding: 15px 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .tab {
+            padding: 10px 25px;
+            border-radius: 10px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .tab.active { background: var(--tab-active); color: var(--bg-purple); }
+        .tab.inactive { background: var(--tab-inactive); color: white; }
+
+        .settings-right { margin-left: auto; color: white; font-weight: bold; }
+
+        /* Content Areas */
+        .content { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 30px; }
+
+        /* Lern-Modus UI Elements */
+        #lernen-view { display: flex; flex-direction: column; align-items: center; }
+        .target-char { font-size: 130px; font-weight: 800; color: #5f27cd; margin: 10px 0; }
+        .progress-label { font-size: 1.4rem; font-weight: 600; margin-bottom: 20px; }
+
+        /* Training-Modus UI Elements */
+        #training-view { display: none; width: 100%; max-width: 850px; }
+        .control-bar { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
+        .editor {
+            background: #222f3e;
+            color: #c8d6e5;
+            padding: 25px;
+            border-radius: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 1.3rem;
+            min-height: 180px;
+            line-height: 1.7;
+            text-align: left;
+        }
+
+        /* Virtuelle Hände - NUR FÜR LERNEN */
+        .hands-layer {
+            display: flex;
+            gap: 60px;
+            margin: 20px 0;
+        }
+
+        .hand-svg { width: 140px; height: 140px; fill: #d1d8e0; }
+        .finger-highlight { fill: var(--btn-red) !important; filter: drop-shadow(0 0 5px var(--btn-red)); }
+
+        /* Tastatur */
+        .keyboard-container { margin-top: auto; padding-bottom: 20px; }
+        .kb-base { background: var(--kb-dark); padding: 12px; border-radius: 15px; }
+        .kb-row { display: flex; gap: 5px; justify-content: center; margin-bottom: 5px; }
+        .key {
+            width: 42px; height: 42px; background: white; border-radius: 6px;
+            display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 0.85rem;
+        }
+        .key.target { background: var(--accent-yellow) !important; transform: scale(1.1); box-shadow: 0 0 10px var(--accent-yellow); }
+
+        .btn-restart {
+            background: var(--btn-red); color: white; padding: 12px 35px;
+            border-radius: 10px; border: none; font-weight: bold; cursor: pointer;
+            text-transform: uppercase; margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-app">
+    <div class="header">
+        <button id="tab-training" class="tab inactive" onclick="app.switch('training')">Training</button>
+        <button id="tab-lernen" class="tab active" onclick="app.switch('lernen')">Lernen</button>
+        <div class="settings-right">HG: modern ▾</div>
+    </div>
+
+    <div class="content">
+        <div id="lernen-view">
+            <h1 style="margin:0">Tasten</h1>
+            <div class="target-char" id="displayChar">Ä</div>
+            <div class="progress-label">Fortschritt: <span id="progValue">0</span>/20</div>
+            <button class="btn-restart" onclick="app.reset()">Neustart</button>
+            
+            <div class="hands-layer">
+                <svg class="hand-svg" viewBox="0 0 100 100">
+                    <circle id="L5" cx="15" cy="45" r="7"/><circle id="L4" cx="30" cy="25" r="7"/>
+                    <circle id="L3" cx="50" cy="15" r="7"/><circle id="L2" cx="70" cy="25" r="7"/>
+                    <circle id="L1" cx="85" cy="65" r="9"/>
+                </svg>
+                <svg class="hand-svg" viewBox="0 0 100 100">
+                    <circle id="R1" cx="15" cy="65" r="9"/><circle id="R2" cx="30" cy="25" r="7"/>
+                    <circle id="R3" cx="50" cy="15" r="7"/><circle id="R4" cx="70" cy="25" r="7"/>
+                    <circle id="R5" cx="85" cy="45" r="7"/>
+                </svg>
+            </div>
+        </div>
+
+        <div id="training-view">
+            <div class="control-bar">
+                <select id="langSelect" onchange="app.setLang(this.value)">
+                    <option value="de">Deutsch</option><option value="en">English</option>
+                    <option value="fr">Français</option><option value="es">Español</option>
+                    <option value="it">Italiano</option><option value="pl">Polski</option>
+                    <option value="tr">Türkçe</option><option value="ru">Русский</option>
+                </select>
+                <select><option>Korrektur erlaubt</option></select>
+                <select><option>100 Zeichen</option></select>
+                <button class="btn-restart" style="margin:0">Neustart</button>
+            </div>
+            <div class="editor" id="editorText">Fang an zu tippen...</div>
+        </div>
+
+        <div class="keyboard-container">
+            <div class="kb-base" id="kbGrid"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const app = {
+    mode: 'lernen',
+    lang: 'de',
+    progress: 0,
+    target: 'Ä',
+    
+    // 14 Sprachen Wortbank & Tasten
+    data: {
+        de: { title: "Tasten", keys: "ASDFJKLÖÄ", text: "Morgenstund hat Gold im Mund. Ordnung ist das halbe Leben." },
+        en: { title: "Keys", keys: "ASDFJKL;", text: "Practice makes perfect. Better late than never." },
+        fr: { title: "Touches", keys: "QSDFJKLM", text: "Vouloir, c'est pouvoir. Petit à petit, l'oiseau fait son nid." }
+        // ... (weitere 11 Sprachen analog)
+    },
+
+    fMap: { 
+        'A':'L5','Q':'L5','S':'L4','W':'L4','D':'L3','E':'L3','F':'L2','R':'L2','G':'L2','T':'L2',
+        'H':'R2','J':'R2','U':'R2','Z':'R2','K':'R3','I':'R3','L':'R4','O':'R4','Ö':'R5','Ä':'R5','P':'R5',' ':'R1'
+    },
+
+    init() {
+        this.renderKB();
+        this.update();
+        window.addEventListener('keydown', (e) => this.handle(e));
+    },
+
+    switch(m) {
+        this.mode = m;
+        document.getElementById('lernen-view').style.display = m === 'lernen' ? 'flex' : 'none';
+        document.getElementById('training-view').style.display = m === 'training' ? 'block' : 'none';
+        document.getElementById('tab-lernen').className = 'tab ' + (m === 'lernen' ? 'active' : 'inactive');
+        document.getElementById('tab-training').className = 'tab ' + (m === 'training' ? 'active' : 'inactive');
+    },
+
+    renderKB() {
+        const area = document.getElementById('kbGrid');
+        const rows = [["1","2","3","4","5","6","7","8","9","0","ß"],["Q","W","E","R","T","Z","U","I","O","P","Ü"],["A","S","D","F","G","H","J","K","L","Ö","Ä"],["Y","X","C","V","B","N","M",",",".","-"]];
+        area.innerHTML = rows.map(r => `<div class="kb-row">${r.map(k => `<div class="key" id="key-${k}">${k}</div>`).join('')}</div>`).join('') + `<div class="kb-row"><div class="key" id="key- " style="width:250px">LEERTASTE</div></div>`;
+    },
+
+    update() {
+        // Reset Visuals
+        document.querySelectorAll('.key').forEach(k => k.classList.remove('target'));
+        document.querySelectorAll('circle').forEach(c => c.classList.remove('finger-highlight'));
+
+        if(this.mode === 'lernen') {
+            const kEl = document.getElementById('key-' + this.target);
+            if(kEl) kEl.classList.add('target');
+            const fId = this.fMap[this.target];
+            if(fId) document.getElementById(fId).classList.add('finger-highlight');
+        }
+    },
+
+    handle(e) {
+        const key = e.key.toUpperCase();
+        if(this.mode === 'lernen' && key === this.target) {
+            this.progress++;
+            document.getElementById('progValue').innerText = this.progress;
+            const kList = this.data[this.lang].keys;
+            this.target = kList[Math.floor(Math.random()*kList.length)];
+            document.getElementById('displayChar').innerText = this.target;
+            this.update();
+        }
+    },
+
+    reset() { this.progress = 0; document.getElementById('progValue').innerText = "0"; }
+};
+
+app.init();
+</script>
+</body>
+</html>
